@@ -37,9 +37,14 @@ class VectorStoreManager:
         return PineconeVectorStore(index_name=self.index_name, embedding=self.embeddings)
 
     def _init_memory(self):
-        """In-memory vector store using LangChain's built-in store (no external deps)."""
-        from langchain_community.vectorstores import SKLearnVectorStore
-        return SKLearnVectorStore(embedding=self.embeddings)
+        """In-memory vector store using FAISS (no cloud deps)."""
+        from langchain_community.vectorstores import FAISS
+        # Seed with a dummy doc so FAISS index is created at correct dimension
+        from langchain.schema import Document
+        seed = [Document(page_content="init", metadata={})]
+        store = FAISS.from_documents(seed, self.embeddings)
+        store.delete([store.index_to_docstore_id[0]])  # remove seed
+        return store
 
     def get_or_create(self):
         if self._store:
